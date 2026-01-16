@@ -1,0 +1,38 @@
+---
+- name: Task 3 Playbook
+  hosts: localhost
+  gather_facts: false
+
+  # Do not change the vars
+  vars:
+    nice_delivery_logs: []
+    naughty_delivery_logs: []
+    max_attempts: 3
+
+  tasks:
+    - name: Build sorted delivery map
+      set_fact:
+        delivery_map: "{{ hostvars | build_delivery_map }}"
+
+    - name: Loop through sorted addresses and include appropriate role
+      include_role:
+        name: "{{ 'rudolph' if item.value.status == 'nice' else 'dasher' }}"
+      vars:
+        target_hostname: "{{ item.value.hostname }}"
+        target_ip: "{{ item.key }}"
+        target_gift: "{{ item.value.gift }}"
+      loop: "{{ delivery_map | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Compute MD5 hash for nice delivery logs
+      set_fact:
+        nice_md5: "{{ nice_delivery_logs | join('\n') | md5 }}"
+
+    - name: Compute MD5 hash for naughty delivery logs
+      set_fact:
+        naughty_md5: "{{ naughty_delivery_logs | join('\n') | md5 }}"
+
+    - name: Final Flag
+      debug:
+        msg: "{{ nice_md5 }}{{ naughty_md5 }}"

@@ -1,0 +1,87 @@
+---
+- name: Task 1 Playbook
+  hosts: localhost
+  gather_facts: false
+  vars:
+    nice_list: []
+    naughty_list: []
+
+  tasks:
+
+    - name: Read inventory file
+      shell: |
+        grep -E "^[a-zA-Z]" inventory.ini
+      register: inventory_lines
+      changed_when: false
+
+    - name: Read last-minute entries file
+      shell: |
+        grep -E "^[a-zA-Z]" last-minute-entries.txt
+      register: last_minute_lines
+      changed_when: false
+
+    - name: Combine all entries
+      set_fact:
+        all_entries: "{{ inventory_lines.stdout_lines + last_minute_lines.stdout_lines }}"
+
+    # FIX ME 
+    - name: Build nice and naughty lists
+      set_fact:
+        nice_list: "{{ nice_list + [item.split()[0]] if (item | regex_search('score=(\\d+)') | regex_replace('score=', '') | int) > 5 else nice_list }}"
+        naughty_list: "{{ naughty_list + [item.split()[0]] if (item | regex_search('score=(\\d+)') | regex_replace('score=', '') | int) <= 5 else naughty_list }}"
+      loop: "{{ all_entries }}"
+      loop_control:
+        label: "{{ item.split()[0] }}"
+
+
+    - name: Show lists
+      debug:
+        msg:
+          - "Nice list: {{ nice_list }}"
+          - "Naughty list: {{ naughty_list }}"
+          
+    # This two blocks look fishy
+    - name: Get last letters of first 5 nice children
+      set_fact:
+        nice_last_letters_first5: >-
+          {{
+            nice_list[:5]
+            | map('regex_search', '.$')
+            | list
+          }}
+    
+    - name: Get last letters of last 4 naughty children
+      set_fact:
+        naughty_last_letters_last4: >-
+          {{
+            naughty_list[-4:]
+            | map('regex_search', '.$')
+            | list
+          }}
+
+    - name: Show extracted letters
+      debug:
+        msg:
+          - "Last letters of first 5 nice children: {{ nice_last_letters_first5 }}"
+          - "Last letters of last 4 naughty children: {{ naughty_last_letters_last4 }}"
+
+    - name: Combine letters to form flag
+      set_fact:
+        flag: "{{ (nice_last_letters_first5 + naughty_last_letters_last4) | join('') }}"
+
+    - name: Show flag
+      debug:
+        msg: "FLAG{{'{'}}{{ flag }}{{'}'}}"
+        
+    - name: Write output to a File
+      copy:
+        content: "{{ flag }}"
+        dest: "flag1.txt"
+        mode: '0644'
+        force: true 
+
+
+
+
+
+

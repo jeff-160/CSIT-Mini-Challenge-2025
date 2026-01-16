@@ -1,0 +1,22 @@
+# Do not change this block
+- name: Pick a random number of attempts
+  set_fact:
+    attempts: "{{ 1 + (max_attempts | int | random(seed=target_ip)) }}"
+# end of block
+
+- name: Simulate delivery attempts
+  set_fact:
+    naughty_delivery_logs: >-
+      {{
+        naughty_delivery_logs +
+        [
+          "Dasher delivering gift " ~ target_gift ~
+          " to " ~ target_hostname ~
+          " at " ~ target_ip ~
+          " attempt " ~
+          (((i | int) < ((attempts | int) - 1)) | ternary('fail', 'pass'))
+        ]
+      }}
+  loop: "{{ range(attempts | int) | list }}"
+  loop_control:
+    loop_var: i

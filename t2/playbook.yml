@@ -1,0 +1,74 @@
+---
+- name: Task 2 Playbook
+  hosts: Wishlist
+  gather_facts: false
+  vars:
+    inventory_src: "inventory.ini"
+    inventory_dst: "newInventory.ini"
+    flag_file: "flag2.txt"
+
+  tasks:
+    - name: Read gift file from host using raw SSH
+      raw: cat /var/xmas/santa_gift.txt
+      register: gift_file
+
+    - name: Send gift info to control node
+      set_fact:
+        gift: "{{ gift_file.stdout | trim }}"
+      delegate_to: localhost
+      run_once: false
+
+    - name: Generate updated inventory content (one line per host)
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        # IMPT !!! Do not change anything in the stated block
+        updated_inventory: |
+          [Wishlist]
+          {% for host in groups['Wishlist'] %}
+          {{ "%-10s" | format(host) }} ansible_host={{ "%-15s" | format(hostvars[host].ansible_host) }} score={{ "%-3s" | format(hostvars[host].score) }} delivery_address={{ "%-17s" | format(hostvars[host].delivery_address) }} gift="{{ hostvars[host].gift }}"
+          {% endfor %}
+        # End of Block
+
+    - name: Write new inventory file locally
+      copy:
+        content: "{{ updated_inventory }}"
+        dest: "{{ inventory_dst }}"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Collect all gifts
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        all_gifts: "{{ groups['Wishlist'] | map('extract', hostvars, 'gift') | list }}"
+
+    - name: Compute gift frequencies safely
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        gift_counts: >-
+          {%- set d = {} -%}
+          {%- for g in all_gifts | unique -%}
+            {%- set _ = d.update({g: all_gifts | select('equalto', g) | list | length }) -%}
+          {%- endfor -%}
+          {{ d }}
+
+    - name: Get first item after sorting by frequency
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        first_item: "{{ gift_counts | dict2items | sort(attribute='value') | first }}"
+
+    - name: Set most unique gift
+      delegate_to: localhost
+      run_once: true
+      set_fact:
+        most_unique_gift: "{{ first_item.key }}"
+
+    - name: Write the most unique gift to flag2.txt
+      copy:
+        content: "{{ most_unique_gift }}"
+        dest: "{{ flag_file }}"
+      delegate_to: localhost
+      run_once: true

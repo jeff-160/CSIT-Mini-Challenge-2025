@@ -1,0 +1,8 @@
+maddox    ansible_host=172.17.0.39  score=1
+molly     ansible_host=172.17.0.40  score=8
+william   ansible_host=172.17.0.41  score=5
+ophelia   ansible_host=172.17.0.42  score=4
+peter     ansible_host=172.17.0.43  score=6
+james     ansible_host=172.17.0.44  score=3
+rose      ansible_host=172.17.0.45  score=9
+steven    ansible_host=172.17.0.46  score=8
